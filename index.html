@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tamil-English Vocabulary Match</title>
+    <!-- Tailwind CSS CDN for easy styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
+            background-color: #1a202c; /* Dark background */
+            color: #e2e8f0; /* Light text */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .game-container {
+            background-color: #2d3748; /* Slightly lighter dark background for container */
+            border-radius: 1.5rem; /* Large rounded corners */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            padding: 2.5rem;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .word-display {
+            font-size: 3.5rem; /* Larger font size for English word */
+            font-weight: 700;
+            color: #63b3ed; /* Blue color for the word */
+            margin-bottom: 1.5rem;
+            cursor: pointer; /* Indicate it's interactive */
+        }
+
+        .option-button {
+            background-color: #4a5568; /* Darker button background */
+            color: #e2e8f0;
+            padding: 1rem 2rem;
+            border-radius: 0.75rem; /* Rounded button corners */
+            font-size: 1.5rem; /* Larger font for options */
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            border: 2px solid transparent;
+            font-family: 'Noto Sans Tamil', 'Inter', sans-serif; /* Tamil font for options */
+        }
+
+        .option-button:hover {
+            background-color: #63b3ed; /* Blue on hover */
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(99, 179, 237, 0.3);
+        }
+
+        .option-button.correct {
+            background-color: #48bb78; /* Green for correct */
+            border-color: #38a169;
+            animation: bounceIn 0.5s;
+        }
+
+        .option-button.incorrect {
+            background-color: #ef4444; /* Red for incorrect */
+            border-color: #dc2626;
+            animation: shake 0.5s;
+        }
+
+        .option-button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .feedback-message {
+            font-size: 1.25rem;
+            font-weight: 600;
+            min-height: 2rem;
+            margin-top: 1rem;
+        }
+
+        .score-display {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #a0aec0; /* Gray for score */
+            margin-bottom: 1rem;
+        }
+
+        .next-button {
+            background-color: #667eea; /* Indigo button */
+            color: white;
+            padding: 1rem 2.5rem;
+            border-radius: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, transform 0.2s ease-in-out;
+            transform: scale(1); /* Initial scale for animation */
+        }
+
+        .next-button:hover {
+            background-color: #7f9cf5; /* Lighter indigo on hover */
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .word-display {
+                font-size: 2.5rem;
+            }
+            .option-button {
+                font-size: 1.2rem;
+                padding: 0.8rem 1.5rem;
+            }
+            .game-container {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="text-4xl font-bold text-white mb-4">Tamil-English Vocabulary Match</h1>
+        <p class="text-lg text-gray-400 mb-6">Match the English word to its Tamil translation!</p>
+
+        <div class="score-display">Score: <span id="score">0</span></div>
+
+        <div class="word-display" id="english-word"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="options-container">
+            <!-- Options will be populated by JavaScript -->
+        </div>
+
+        <div class="feedback-message" id="feedback"></div>
+
+        <button id="next-button" class="next-button mt-6" style="display: none;">Next Word</button>
+        <button id="restart-button" class="next-button mt-4" style="display: none;">Restart Game</button>
+        <button id="activate-audio-button" class="next-button mt-4 bg-green-600 hover:bg-green-700" style="display: none;">Activate Audio</button>
+    </div>
+
+    <script>
+        // Data for the game: English word and its Tamil translation
+        const vocabulary = [
+            { english: "Hello", tamil: "வணக்கம்" },
+            { english: "Thank you", tamil: "நன்றி" },
+            { english: "Water", tamil: "தண்ணீர்" },
+            { english: "Food", tamil: "உணவு" },
+            { english: "Home", tamil: "வீடு" },
+            { english: "Friend", tamil: "நண்பர்" },
+            { english: "Love", tamil: "காதல்" },
+            { english: "Book", tamil: "புத்தகம்" },
+            { english: "Sun", tamil: "சூரியன்" },
+            { english: "Moon", tamil: "சந்திரன்" },
+            { english: "Mother", tamil: "அம்மா" },
+            { english: "Father", tamil: "அப்பா" },
+            { english: "School", tamil: "பள்ளி" },
+            { english: "Tree", tamil: "மரம்" },
+            { english: "Flower", tamil: "மலர்" }
+        ];
+
+        let currentWordIndex = 0;
+        let score = 0;
+        let voicesLoaded = false; // Flag to check if voices are loaded
+        let currentHoverTimeout; // To store the timeout for debouncing
+
+        const englishWordDisplay = document.getElementById('english-word');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackMessage = document.getElementById('feedback');
+        const scoreDisplay = document.getElementById('score');
+        const nextButton = document.getElementById('next-button');
+        const restartButton = document.getElementById('restart-button');
+        const activateAudioButton = document.getElementById('activate-audio-button');
+
+        // Initialize SpeechSynthesisUtterance for speech
+        const synth = window.speechSynthesis;
+
+        // Variables to store selected voices
+        let tamilVoice = null;
+        let englishVoice = null;
+
+        // A promise that resolves when voices are loaded and selected
+        let voiceSetupPromise = new Promise(resolve => {
+            // Function to populate and select voices
+            const doPopulateVoices = () => {
+                const availableVoices = synth.getVoices();
+                console.log("SpeechSynthesis voices loaded for selection:", availableVoices.length, "voices found.");
+
+                // Log all available voices for debugging
+                console.log("All available voices:");
+                availableVoices.forEach(voice => console.log(`- Name: "${voice.name}", Lang: "${voice.lang}", Local: ${voice.localService}`));
+
+
+                // Try to find a suitable Tamil voice, preferring local service voices
+                tamilVoice = availableVoices.find(voice => voice.lang.startsWith('ta') && voice.localService);
+                if (!tamilVoice) {
+                    tamilVoice = availableVoices.find(voice => voice.lang.startsWith('ta'));
+                }
+                if (!tamilVoice) {
+                    console.warn("No suitable Tamil voice found. Tamil speech might not work.");
+                } else {
+                    console.log("Selected Tamil voice:", tamilVoice.name, tamilVoice.lang);
+                }
+
+                // Try to find a suitable English voice, preferring local service voices
+                englishVoice = availableVoices.find(voice => voice.lang.startsWith('en') && voice.localService);
+                if (!englishVoice) {
+                    englishVoice = availableVoices.find(voice => voice.lang.startsWith('en'));
+                }
+                if (!englishVoice) {
+                    console.warn("No suitable English voice found. English speech might not work.");
+                } else {
+                    console.log("Selected English voice:", englishVoice.name, englishVoice.lang);
+                }
+                voicesLoaded = true;
+                resolve(); // Resolve the promise once voices are populated
+            };
+
+            // Check if voices are already available on initial load
+            if (synth.getVoices().length > 0) {
+                doPopulateVoices();
+            } else {
+                // If not, wait for the 'voiceschanged' event
+                synth.onvoiceschanged = doPopulateVoices;
+            }
+        });
+
+
+        // Function to speak text
+        async function speakText(text, lang) {
+            // Wait for voices to be loaded and selected before attempting to speak
+            await voiceSetupPromise;
+
+            if (!voicesLoaded) {
+                console.warn("Voices not loaded even after waiting for setup promise. Cannot speak.");
+                return;
+            }
+
+            // Stop any ongoing speech to prevent overlapping before starting a new one
+            if (synth.speaking) {
+                synth.cancel();
+                // Add a very small delay to ensure the cancel operation completes
+                // This is a common workaround for "interrupted" errors in some browsers.
+                await new Promise(resolve => setTimeout(resolve, 50)); // Wait 50ms after canceling
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang; // Set language for pronunciation
+
+            // Assign specific voice if found
+            if (lang.startsWith('ta') && tamilVoice) {
+                utterance.voice = tamilVoice;
+            } else if (lang.startsWith('en') && englishVoice) {
+                utterance.voice = englishVoice;
+            } else {
+                console.warn(`No specific voice found for language: ${lang}. Using default.`);
+            }
+
+            // Optional: Set rate and pitch for more natural speech
+            utterance.rate = 1; // Speed (0.1 to 10)
+            utterance.pitch = 1; // Pitch (0 to 2)
+
+            utterance.onerror = (event) => {
+                console.error('SpeechSynthesisUtterance error:', event.error, 'Text:', text, 'Lang:', lang);
+            };
+
+            // Speak the utterance immediately
+            synth.speak(utterance);
+        }
+
+        // Function to shuffle an array
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Function to start or restart the game
+        function startGame() {
+            currentWordIndex = 0;
+            score = 0;
+            shuffleArray(vocabulary); // Shuffle the entire vocabulary at the start
+            updateScore();
+            loadNewWord();
+        }
+
+        // Function to load a new English word and its options
+        async function loadNewWord() {
+            if (currentWordIndex >= vocabulary.length) {
+                // Game over
+                englishWordDisplay.textContent = "Game Over!";
+                optionsContainer.innerHTML = "";
+                feedbackMessage.textContent = `You scored ${score} out of ${vocabulary.length}!`;
+                nextButton.style.display = 'none'; // Hide next button
+                restartButton.style.display = 'block'; // Show restart button
+                return;
+            }
+
+            restartButton.style.display = 'none'; // Hide restart button if game is active
+            activateAudioButton.style.display = 'none'; // Hide activate button if game is progressing
+            feedbackMessage.textContent = ""; // Clear feedback
+            nextButton.style.display = 'none'; // Hide next button until answered
+
+            const currentWord = vocabulary[currentWordIndex];
+            englishWordDisplay.textContent = currentWord.english;
+
+            // Debounced mouseover for English word
+            englishWordDisplay.onmouseover = () => {
+                clearTimeout(currentHoverTimeout);
+                currentHoverTimeout = setTimeout(() => {
+                    speakText(currentWord.english, 'en-US');
+                }, 300); // Debounce delay
+            };
+            // Removed onmouseout to avoid premature cancellation and "interrupted" errors
+            englishWordDisplay.onmouseout = () => {
+                clearTimeout(currentHoverTimeout);
+            };
+
+
+            // Get 3 unique incorrect options
+            const incorrect = vocabulary.filter(w => w.tamil !== currentWord.tamil).map(w => w.tamil);
+            shuffleArray(incorrect);
+            const selectedIncorrectOptions = incorrect.slice(0, 3); // Max 3 incorrect options
+
+            let allOptions = [currentWord.tamil, ...selectedIncorrectOptions];
+            allOptions = Array.from(new Set(allOptions)); // Ensure options are unique in case random picks overlap
+            shuffleArray(allOptions); // Shuffle options to randomize correct answer position
+
+            optionsContainer.innerHTML = ''; // Clear previous options
+
+            // SPEAK ENGLISH WORD FIRST with 1-second delay
+            await speakText(currentWord.english, 'en-US');
+            await new Promise(resolve => setTimeout(resolve, 1000)); // Pause after English word (1 second)
+
+            for (const option of allOptions) {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-button');
+                button.addEventListener('click', () => checkAnswer(button, option, currentWord.tamil));
+                
+                // Debounced mouseover for Tamil options
+                button.onmouseover = () => {
+                    clearTimeout(currentHoverTimeout);
+                    currentHoverTimeout = setTimeout(() => {
+                        speakText(option, 'ta-IN'); // Use 'ta-IN' for Tamil
+                    }, 300); // Debounce delay for hover (can remain shorter for responsiveness)
+                };
+                // Removed onmouseout to avoid premature cancellation and "interrupted" errors
+                button.onmouseout = () => {
+                    clearTimeout(currentHoverTimeout);
+                };
+
+                optionsContainer.appendChild(button);
+                await speakText(option, 'ta-IN'); // SPEAK TAMIL OPTION
+                await new Promise(resolve => setTimeout(resolve, 1000)); // Pause between Tamil options (1 second)
+            }
+
+            // Enable all buttons for the new word
+            document.querySelectorAll('.option-button').forEach(btn => btn.disabled = false);
+        }
+
+        // Function to check the selected answer
+        function checkAnswer(selectedButton, selectedTamil, correctTamil) {
+            // Clear any active hover timeout and stop current speech
+            clearTimeout(currentHoverTimeout);
+            if (synth.speaking) {
+                synth.cancel();
+            }
+
+            // Disable all buttons once an answer is chosen and remove hover listeners
+            document.querySelectorAll('.option-button').forEach(btn => {
+                btn.disabled = true;
+                btn.onmouseover = null;
+                btn.onmouseout = null;
+            });
+            englishWordDisplay.onmouseover = null;
+            englishWordDisplay.onmouseout = null;
+
+
+            if (selectedTamil === correctTamil) {
+                selectedButton.classList.add('correct');
+                feedbackMessage.textContent = "Correct! Well done!";
+                score++;
+                updateScore();
+            } else {
+                selectedButton.classList.add('incorrect');
+                feedbackMessage.textContent = "Incorrect. Try again!";
+                // Highlight the correct answer
+                document.querySelectorAll('.option-button').forEach(btn => {
+                    if (btn.textContent === correctTamil) {
+                        btn.classList.add('correct'); // Temporarily show correct answer
+                    }
+                });
+                // Re-enable hover for the *incorrectly selected* Tamil word if the user wants to hear it again
+                selectedButton.onmouseover = () => {
+                    clearTimeout(currentHoverTimeout);
+                    currentHoverTimeout = setTimeout(() => {
+                        speakText(selectedTamil, 'ta-IN');
+                    }, 300);
+                };
+                selectedButton.onmouseout = () => {
+                    clearTimeout(currentHoverTimeout);
+                    if (synth.speaking) synth.cancel(); // Keep cancel here as it's a specific re-enable
+                };
+            }
+            nextButton.style.display = 'block'; // Show next button after answer
+        }
+
+        // Function to update the score display
+        function updateScore() {
+            scoreDisplay.textContent = score;
+        }
+
+        // Event listener for the "Next Word" button
+        nextButton.addEventListener('click', () => {
+            currentWordIndex++;
+            loadNewWord();
+        });
+
+        // Event listener for the "Restart Game" button
+        restartButton.onclick = () => {
+            restartButton.style.display = 'none';
+            startGame();
+        };
+
+        // Event listener for the "Activate Audio" button
+        activateAudioButton.onclick = async () => {
+            // Ensure voices are populated if not already, then attempt to speak.
+            await voiceSetupPromise; // Wait for voices to be loaded and selected
+
+            if (!voicesLoaded) {
+                console.error("Audio activation failed: Voices are not loaded.");
+                return;
+            }
+            // Play test sounds in both languages
+            await speakText("Audio Activated. Try hovering over words!", 'en-US');
+            await new Promise(resolve => setTimeout(resolve, 500)); // Small pause
+            await speakText("ஆடியோ செயல்படுத்தப்பட்டது. வார்த்தைகள் மீது சுட்டிக்காட்ட முயற்சிக்கவும்!", 'ta-IN'); // Tamil for "Audio Activated..."
+            
+            activateAudioButton.style.display = 'none'; // Hide after activation
+            console.log("Audio activation button clicked. Voices should now be active.");
+        };
+
+
+        // Initial setup on window load
+        window.onload = () => {
+            // Start the game after voices are set up
+            voiceSetupPromise.then(() => {
+                startGame();
+            }).catch(error => {
+                console.error("Error during initial voice setup:", error);
+                startGame(); // Try to start game even if voice setup fails
+            });
+
+            // If voices are not immediately loaded, show the activate audio button after a delay
+            setTimeout(() => {
+                if (!voicesLoaded) {
+                    activateAudioButton.style.display = 'block';
+                    console.log("Voices not loaded, showing activate audio button.");
+                }
+            }, 1000); // Wait 1 second before showing button
+        };
+
+        // This listener is a fallback in case other activation methods fail.
+        // It ensures that on the very first document click, voices are attempted to be populated.
+        document.body.addEventListener('click', function handleFirstClick() {
+            if (!voicesLoaded) {
+                // Trigger voice setup on first user interaction
+                voiceSetupPromise.then(() => {
+                    console.log("Voices populated via body click listener.");
+                });
+            }
+            document.body.removeEventListener('click', handleFirstClick);
+        });
+    </script>
+</body>
+</html>
